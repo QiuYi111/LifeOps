@@ -1,0 +1,38 @@
+[
+  {
+    "id": "init-001",
+    "start_time": "2025-12-07T08:00:00",
+    "end_time": "2025-12-07T09:00:00",
+    "task": "起床 & 早餐",
+    "type": "P0",
+    "status": "pending",
+    "description": "生存必需，不可移动"
+  },
+  {
+    "id": "init-002",
+    "start_time": "2025-12-07T09:30:00",
+    "end_time": "2025-12-07T11:30:00",
+    "task": "深度工作：VIBE FLOW 核心算法",
+    "type": "P1",
+    "status": "pending",
+    "description": "脑机接口数据流处理模块，需要高度专注，手机静音"
+  },
+  {
+    "id": "init-003",
+    "start_time": "2025-12-07T12:00:00",
+    "end_time": "2025-12-07T13:00:00",
+    "task": "午餐",
+    "type": "P0",
+    "status": "pending",
+    "description": "休息"
+  },
+  {
+    "id": "meeting-001",
+    "start_time": "2025-12-05T19:00:00",
+    "end_time": "2025-12-05T20:00:00",
+    "task": "组会",
+    "type": "P2",
+    "status": "pending",
+    "description": "团队周会"
+  }
+]

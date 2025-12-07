@@ -1,0 +1,93 @@
+name: Daily Schedule Reminder
+
+on:
+  schedule:
+    # GitHub Actions 使用 UTC 时间 (北京时间 -8)
+    # 晨报: 北京 08:30 -> UTC 00:30
+    - cron: '30 0 * * *'
+    # 午报: 北京 13:30 -> UTC 05:30
+    - cron: '30 5 * * *'
+    # 晚报: 北京 21:00 -> UTC 13:00
+    - cron: '0 13 * * *'
+  
+  # 允许手动点击按钮触发测试
+  workflow_dispatch:
+
+jobs:
+  send_reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. 环境准备 (和 Secretary 一样)
+      - name: Setup Node & Permissions
+        uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      
+      - name: Init Environment
+        run: |
+          mkdir -p ~/.claude
+          cat <<EOF > ~/.claude/settings.json
+          { "env": { "ANTHROPIC_AUTH_TOKEN": "${{ secrets.ZHIPU_API_KEY }}", "ANTHROPIC_BASE_URL": "https://open.bigmodel.cn/api/anthropic", "API_TIMEOUT_MS": "3000000", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" } }
+          EOF
+          mkdir -p data
+          if [ ! -f data/schedule.json ]; then echo "[]" > data/schedule.json; fi
+          chmod -R 777 data
+
+      # 2. 判断当前时间段 (构造不同的 Prompt)
+      - name: Determine Time of Day
+        id: time_context
+        run: |
+          # 获取当前小时 (北京时间)
+          CURRENT_HOUR=$(TZ='Asia/Shanghai' date +%H)
+          echo "Current Hour (Beijing): $CURRENT_HOUR"
+          
+          if [ "$CURRENT_HOUR" -lt 11 ]; then
+            echo "mode=MORNING" >> $GITHUB_OUTPUT
+            echo "prompt=现在是早晨。请作为我的日程管家，阅读 @data/schedule.json，生成一份【今日简报】。包含今天的重点任务（P1）和时间线预览。请用充满活力的语气。这是一次查询，结果写入 retrieve.json。" >> $GITHUB_OUTPUT
+            echo "title=☀️ 早安·今日简报" >> $GITHUB_OUTPUT
+          
+          elif [ "$CURRENT_HOUR" -lt 17 ]; then
+            echo "mode=NOON" >> $GITHUB_OUTPUT
+            echo "prompt=现在是下午。请检查 @data/schedule.json，提醒我下午剩下的任务，特别是 P2 会议和 P1 剩余工作。请用干练的语气。这是一次查询，结果写入 retrieve.json。" >> $GITHUB_OUTPUT
+            echo "title=☕️ 午间·进度提醒" >> $GITHUB_OUTPUT
+            
+          else
+            echo "mode=EVENING" >> $GITHUB_OUTPUT
+            echo "prompt=现在是晚上。请检查 @data/schedule.json，总结今天的完成情况（假设未标记的已完成），并预告明天的第一个 P0/P1 任务。提醒我该休息了。用轻松治愈的语气。这是一次查询，结果写入 retrieve.json。" >> $GITHUB_OUTPUT
+            echo "title=🌙 晚安·明日预告" >> $GITHUB_OUTPUT
+          fi
+
+      # 3. 呼叫 Claude (复用查询逻辑)
+      - name: Run Claude Agent
+        env:
+          USER_INPUT: ${{ steps.time_context.outputs.prompt }}
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ZHIPU_API_KEY }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          echo "{}" > data/retrieve.json
+          
+          claude -p "$USER_INPUT. 上下文：@config/instructions.xml" --dangerously-skip-permissions
+
+      # 4. 发送飞书卡片 (复用 feishu_bot.py)
+      - name: Dispatch to Feishu
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          TARGET_ID: ${{ secrets.FEISHU_USER_ID }}
+          CARD_TITLE: ${{ steps.time_context.outputs.title }}
+        run: |
+          if [ -f data/retrieve.json ]; then
+             # 直接读取整个文件内容作为字符串传给 Python，让 feishu_bot.py 自己去 json.loads
+             CONTENT=$(cat data/retrieve.json)
+             
+             # 映射颜色主题 (对应 feishu_bot.py 里的 theme_map)
+             if [ "${{ steps.time_context.outputs.mode }}" == "MORNING" ]; then THEME="morning"; fi
+             if [ "${{ steps.time_context.outputs.mode }}" == "NOON" ]; then THEME="noon"; fi
+             if [ "${{ steps.time_context.outputs.mode }}" == "EVENING" ]; then THEME="evening"; fi
+             
+             # 注意参数顺序: ID, Content, Type, Title, Theme
+             python3 scripts/feishu_bot.py "$TARGET_ID" "$CONTENT" "interactive" "$CARD_TITLE" "$THEME"
+          else
+             echo "Error: Retrieve file not found."
+          fi
