@@ -1,4 +1,3 @@
-
 # 🤖 LifeOps: Serverless AI Schedule Agent
 
 <div align="center">
@@ -24,6 +23,7 @@
 在这个系统中，**Git 仓库是唯一的真理来源 (Single Source of Truth)**。所有的日程数据都以 JSON 格式存储在私有仓库中。你不需要打开复杂的日历应用，只需要在 **飞书 (Feishu/Lark)** 中与 AI 机器人对话，它就会利用 **GitHub Actions** 的边缘计算能力，驱动 **Claude 3.5 Sonnet** 进行智能决策、冲突检测和日程排期。
 
 ### ✨ 核心特性
+
 - **🗣️ 自然语言交互**：直接对机器人说 *"明早 9 点有深度工作，别让人打扰"*，自动识别时间与意图。
 - **🧠 智能冲突仲裁**：内置 XML "宪法"，自动保护 **P0 (生存)** 和 **P1 (深度工作)** 任务，拒绝低优先级打扰。
 - **🎨 交互式卡片**：查询日程时，返回精美的飞书富文本卡片，支持类似表格的多列布局。
@@ -37,28 +37,30 @@
 
 ```mermaid
 graph LR
-    User[👤 User (Feishu)] -->|Chat| Gateway[⚡ Sealos/Laf]
-    Gateway -->|Query Intent| Raw[📄 GitHub Raw JSON]
-    Gateway -->|Modify Intent| Action[🐙 GitHub Actions]
-    Action -->|Think| Claude[🧠 Claude Code]
-    Claude -->|Modify| Git[📝 schedule.json]
-    Action -->|Notify| Bot[🤖 Feishu Bot]
+    User["👤 User (Feishu)"] -->|Chat| Gateway["⚡ Sealos/Laf"]
+    Gateway -->|Query Intent| Raw["📄 GitHub Raw JSON"]
+    Gateway -->|Modify Intent| Action["🐙 GitHub Actions"]
+    Action -->|Think| Claude["🧠 Claude Code"]
+    Claude -->|Modify| Git["📝 schedule.json"]
+    Action -->|Notify| Bot["🤖 Feishu Bot"]
     Bot -->|Card Msg| User
     Raw -.->|Fast Response| Gateway
-````
+```
 
------
+---
 
 ## 📸 效果展示 (Screenshots)
-![showcase](./showcase.jpg)
+
+![showcase](./assets/showcase.jpg)
+
 ## 🚀 快速部署 (Quick Start)
 
 ### 前置准备
 
-  * 一个 **GitHub** 账号
-  * 一个 **飞书 (Lark)** 企业自建应用（机器人）
-  * 一个 **Sealos (或者 Laf)** 账号（用于网关转发）
-  * **Claude** 或 **Zhipu (智谱)** API Key
+* 一个 **GitHub** 账号
+* 一个 **飞书 (Lark)** 企业自建应用（机器人）
+* 一个 **Sealos (或者 Laf)** 账号（用于网关转发）
+* **Claude** 或 **Zhipu (智谱)** API Key
 
 ### 步骤 1: 使用模版创建仓库
 
@@ -68,37 +70,37 @@ graph LR
 
 ### 步骤 2: 配置飞书机器人
 
-1.  前往 [飞书开放平台](https://open.feishu.cn/) 创建企业自建应用。
-2.  **添加能力**：开启“机器人”。
-3.  **权限管理**：开通 `im:messages` (接收消息) 和 `im:messages:read` (读取消息)。
-4.  **发布版本**：创建版本并发布（这一步必须做，否则发不出消息）。
-5.  记录 `App ID` 和 `App Secret`。
+1. 前往 [飞书开放平台](https://open.feishu.cn/) 创建企业自建应用。
+2. **添加能力**：开启“机器人”。
+3. **权限管理**：开通 `im:messages` (接收消息) 和 `im:messages:read` (读取消息)。
+4. **发布版本**：创建版本并发布（这一步必须做，否则发不出消息）。
+5. 记录 `App ID` 和 `App Secret`。
 
 ### 步骤 3: 部署 Sealos 网关
 
-1.  登录 [Sealos](https://cloud.sealos.io/) 或 [Laf](https://laf.run/)。
-2.  新建一个云函数 `feishu-bridge`。
-3.  将本项目 `gateway/feishu-bridge.js` (需自行提取或参考文档) 的代码复制进去。
-4.  在 Sealos 环境变量中配置：
-      * `FEISHU_APP_ID` / `FEISHU_APP_SECRET`
-      * `FEISHU_ENCRYPT_KEY` (如果在飞书开启了加密)
-      * `GITHUB_TOKEN` (需生成的 PAT，权限勾选 `repo`)
-      * `GITHUB_REPO` (格式: `YourName/RepoName`)
-5.  发布函数，获取 **URL**。
-6.  回到飞书开放平台 -\> **事件订阅**，填入该 URL，并添加 `接收消息` 事件。
+1. 登录 [Sealos](https://cloud.sealos.io/) 或 [Laf](https://laf.run/)。
+2. 新建一个云函数 `feishu-bridge`。
+3. 将本项目 `gateway/feishu-bridge.js` (需自行提取或参考文档) 的代码复制进去。
+4. 在 Sealos 环境变量中配置：
+   * `FEISHU_APP_ID` / `FEISHU_APP_SECRET`
+   * `FEISHU_ENCRYPT_KEY` (如果在飞书开启了加密)
+   * `GITHUB_TOKEN` (需生成的 PAT，权限勾选 `repo`)
+   * `GITHUB_REPO` (格式: `YourName/RepoName`)
+5. 发布函数，获取 **URL**。
+6. 回到飞书开放平台 -\> **事件订阅**，填入该 URL，并添加 `接收消息` 事件。
 
 ### 步骤 4: 配置 GitHub Secrets
 
 在您的 GitHub 仓库 -\> Settings -\> Secrets and variables -\> Actions 中添加：
 
-| Secret Name | 说明 |
-| :--- | :--- |
-| `ZHIPU_API_KEY` | 用于驱动 Claude Code (通过智谱兼容层) |
-| `FEISHU_APP_ID` | 飞书应用 ID |
-| `FEISHU_APP_SECRET` | 飞书应用 Secret |
-| `FEISHU_USER_ID` | 您的飞书 Open ID (用于定时任务主动推送) |
+| Secret Name           | 说明                                    |
+| :-------------------- | :-------------------------------------- |
+| `ZHIPU_API_KEY`     | 用于驱动 Claude Code (通过智谱兼容层)   |
+| `FEISHU_APP_ID`     | 飞书应用 ID                             |
+| `FEISHU_APP_SECRET` | 飞书应用 Secret                         |
+| `FEISHU_USER_ID`    | 您的飞书 Open ID (用于定时任务主动推送) |
 
------
+---
 
 ## ⚙️ 配置指南 (Configuration)
 
@@ -106,14 +108,14 @@ graph LR
 
 这是 Claude 的“宪法”。您可以在这里定义：
 
-  * **优先级矩阵**：什么任务是 P0（不可撼动），什么是 P3（随时可删）。
-  * **作息习惯**：比如 "Morning Block" 是 9:00-11:00，禁止安排会议。
+* **优先级矩阵**：什么任务是 P0（不可撼动），什么是 P3（随时可删）。
+* **作息习惯**：比如 "Morning Block" 是 9:00-11:00，禁止安排会议。
 
 ### 🤖 调整机器人视觉 (`scripts/feishu_bot.py`)
 
 如果您想修改卡片的配色或布局，可以修改此 Python 脚本中的 `render_schema_v2_card` 函数。
 
------
+---
 
 ## 🗣️ 使用示例 (Usage)
 
@@ -128,13 +130,12 @@ graph LR
 > "把下午的 P3 任务都删掉，我要睡觉"
 > "把周会推迟到下午 4 点"
 
------
+---
 
 ## 📄 License
 
 Distributed under the MIT License. See `LICENSE` for more information.
 
------
+---
 
 *Built with ❤️ by [Your Name] using Claude Code & GitHub Actions.*
-
