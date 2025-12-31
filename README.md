@@ -87,11 +87,36 @@ graph LR
    * `GITHUB_TOKEN` (需生成的 PAT，权限勾选 `repo`)
    * `GITHUB_REPO` (格式: `YourName/RepoName`)
 5. 发布函数，获取 **URL**。
-6. 回到飞书开放平台 -\> **事件订阅**，填入该 URL，并添加 `接收消息` 事件。
+6. 回到飞书开放平台 -> **事件订阅**，填入该 URL，并添加 `接收消息` 事件。
+
+### 步骤 3 (进阶): 自托管部署 (1Panel + Docker)
+
+如果您希望完全私有化受控，不依赖第三方云平台（如 Sealos/Laf），可以使用 Docker 在自己的服务器上部署。本项目针对 **1Panel** 面板进行了优化，具有资源占用极低（约 30MB 内存）且响应极快的优点。
+
+#### 1. 准备工作目录
+您可以直接使用本项目 [gateway/](./gateway) 目录下准备好的核心文件：
+- [index.js](./gateway/index.js): 转发逻辑源码。
+- [Dockerfile](./gateway/Dockerfile): 镜像构建配置文件。
+- [docker-compose.yml](./gateway/docker-compose.yml): 容器编排文件。
+
+#### 2. 配置环境变量
+在 `docker-compose.yml` 中配置以下关键凭据：
+- `FEISHU_ENCRYPT_KEY`: 飞书后台设置的解密密钥。
+- `GITHUB_REPO`: 目标仓库（格式：`owner/repo`）。
+- `GITHUB_TOKEN`: 具有 `repo` 权限的 GitHub Personal Access Token。
+
+#### 3. 1Panel 一键启动
+1. 登录 **1Panel** 面板，进入 **容器 -> 编排**。
+2. 点击 **创建编排**，选择刚才创建的目录。
+3. 在 **网站 -> 反向代理** 中新建一个反代网站（建议开启 HTTPS），代理目标地址设置为：`http://127.0.0.1:9999`。
+
+> [!CAUTION]
+> **安全提示**：请勿将包含真实 Token 的配置文件上传至任何公开仓库。
+
 
 ### 步骤 4: 配置 GitHub Secrets
 
-在您的 GitHub 仓库 -\> Settings -\> Secrets and variables -\> Actions 中添加：
+在您的 GitHub 仓库 -> Settings -> Secrets and variables -> Actions 中添加：
 
 | Secret Name           | 说明                                    |
 | :-------------------- | :-------------------------------------- |

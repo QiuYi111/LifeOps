@@ -1,0 +1,12 @@
+version: '3'
+services:
+  feishu-github-bot:
+    build: .
+    container_name: feishu-github-bot
+    restart: always
+    ports:
+      - "9999:8080" # 左边是宿主机端口，右边是容器内部端口
+    environment:
+      - FEISHU_ENCRYPT_KEY=你的飞书Key
+      - GITHUB_REPO=你的仓库名(如 user/repo)
+      - GITHUB_TOKEN=你的GithubToken
