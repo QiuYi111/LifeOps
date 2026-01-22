@@ -1,8 +1,11 @@
-# 🤖 LifeOps: Github Action Based Time Management
+# 🤖 LifeOps: Intelligent Time Management System
 
 <div align="center">
 
 **" 专为连时间都懒得自己安排的懒狗设计."**
+
+[![Mobile App](https://img.shields.io/badge/Mobile-App-blue)](./docs/MOBILE_APP_QUICKSTART.md)
+[![GitOps](https://img.shields.io/badge/GitOps-Feishu-green)](./README.md)
 
 </div>
 
@@ -10,9 +13,20 @@
 
 ## 📖 简介
 
-**LifeOps** 是一个基于 **GitOps** 理念的无头个人日程管理系统。
+**LifeOps** 是一个智能个人日程管理系统，支持两种使用模式：
 
-在这个系统中，**以GIT仓库为准**。所有的日程数据都以 JSON 格式存储在私有仓库中。你不需要打开复杂的日历应用，只需要在 **飞书 ** 中与 AI 机器人对话，它就会利用 **GitHub Actions** 的边缘计算能力，驱动 **Claude Code + GLM4.6** 进行智能决策、冲突检测和日程排期，并最终通过飞书机器人 **邀请同步** 到你的日历。
+### 📱 Mobile App (New!)
+- ✅ **Flutter 跨平台**：iOS / Android 通用
+- ✅ **CalDAV 双向同步**：支持 Google Calendar、Apple iCloud、Outlook、Nextcloud 等
+- ✅ **离线优先**：本地 SQLite 数据库，无网也能用
+- ✅ **宪法级优先级**：P0 生存任务不可移动，P1 深度工作不可分割
+
+👉 **[Mobile App 快速开始](./docs/MOBILE_APP_QUICKSTART.md)**
+
+### 🤖 GitOps Mode (Original)
+基于 **GitOps** 理念的无头个人日程管理系统。
+
+在这个系统中，**以GIT仓库为准**。所有的日程数据都以 JSON 格式存储在私有仓库中。你不需要打开复杂的日历应用，只需要在 **飞书** 中与 AI 机器人对话，它就会利用 **GitHub Actions** 的边缘计算能力，驱动 **Claude Code + GLM4.6** 进行智能决策、冲突检测和日程排期，并最终通过飞书机器人 **邀请同步** 到你的日历。
 
 ### ✨ 核心特性
 
@@ -141,11 +155,41 @@ graph LR
 
 ## 🛠 技术栈与依赖
 
+### Mobile App
+- **Frontend**: Flutter 3.0+, Dart
+- **Database**: Drift (SQLite), Riverpod (State Management)
+- **Backend**: Node.js 18+, TypeScript, Express
+- **CalDAV**: tsdav library
+- **CI/CD**: GitHub Actions
+
+### GitOps Mode
 * **Runtime**: Python 3.10+
 * **Dependencies**:
     * `lark-oapi`: 飞书官方 SDK，用于稳健的日历操作。
     * `requests`:用于轻量级 API 调用。
 * **CI/CD**: GitHub Actions (Ubuntu Latest)
+
+-----
+
+## 🔄 从 GitOps 迁移到 Mobile App
+
+### 数据迁移步骤
+
+1. **导出现有数据**
+   ```bash
+   python3 scripts/migrate_to_caldav.py
+   ```
+   这会生成 `lifeops_export.ics` 文件
+
+2. **导入到 CalDAV 服务器**
+   - Google Calendar: 设置 → 导入 → 选择 .ics 文件
+   - Apple iCloud: 日历 → 文件 → 导入
+   - Outlook: 日历 → 添加日历 → 从文件上传
+
+3. **配置 Mobile App**
+   - 安装 LifeOps Mobile App
+   - 设置 → 添加日历 → 选择你的 CalDAV 服务器
+   - 开始双向同步！
 
 -----
 
